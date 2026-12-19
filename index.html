@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARVEX TOP UP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#07130e;color:white;padding-bottom:85px}
+header{padding:20px;background:#10291d;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:21px;font-weight:900;color:#42df83}
+.logo span{color:white}
+main{max-width:500px;margin:auto;padding:18px}
+h2{margin-bottom:16px}
+.card{background:#11271c;border:1px solid #244b34;border-radius:15px;padding:18px;margin-bottom:16px}
+label{display:block;margin:14px 0 8px;color:#b9d7c4;font-size:14px}
+input,select{width:100%;padding:14px;border-radius:9px;border:1px solid #345c43;background:#09180f;color:white;font-size:15px}
+button{border:0;border-radius:9px;padding:13px;background:#20ad61;color:white;font-weight:bold;cursor:pointer}
+.primary{width:100%;margin-top:18px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#10271b;display:flex;justify-content:space-around;padding:12px 3px;border-top:1px solid #31513c}
+.nav button{background:transparent;color:#c4d9cb;padding:8px 5px;font-size:12px}
+.nav button.active{color:#42df83}
+.stat{font-size:27px;font-weight:bold;color:#42df83;margin:8px 0}
+.small{font-size:12px;color:#a5b9aa}
+.order{padding:13px 0;border-bottom:1px solid #31513c}
+.status{color:#f5c65e;font-size:12px;margin-top:7px}
+.hidden{display:none!important}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{flex:1}
+.reject{background:#a83b3b}
+.success{color:#42df83}
+.danger{color:#ff7777}
+h3{margin-bottom:10px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">PARVEX <span>TOP UP</span></div>
+ <span>💎</span>
+</header>
+
+<main>
+<section id="home">
+ <div class="card">
+  <h2>FREE FIRE TOP UP</h2>
+  <p class="small">Bangladesh Server</p>
+  <label>Free Fire Player UID</label>
+  <input id="uid" type="text" inputmode="numeric"
+   placeholder="Enter your UID" maxlength="20">
+  <label>Select Server</label>
+  <select id="server">
+   <option value="Bangladesh">Bangladesh</option>
+  </select>
+  <button class="primary" onclick="createOrder()">PROCESS</button>
+  <p class="small" style="margin-top:12px">
+   Demo version: no real top-up is performed.
+  </p>
+ </div>
+</section>
+
+<section id="wallet" class="hidden">
+ <h2>My Wallet</h2>
+ <div class="card">
+  <p class="small">Available Credits</p>
+  <div class="stat" id="balance">0</div>
+  <p class="small">Demo credits only</p>
+ </div>
+</section>
+
+<section id="orders" class="hidden">
+ <h2>My Orders</h2>
+ <div id="myOrders" class="card"></div>
+</section>
+
+<section id="admin" class="hidden">
+ <h2>Admin Panel (Demo)</h2>
+ <div class="card">
+  <h3>Manage Credits</h3>
+  <label>User UID</label>
+  <input id="creditUid" placeholder="User UID">
+  <label>Credit Amount</label>
+  <input id="creditAmount" type="number" min="1" placeholder="Credits">
+  <button class="primary" onclick="addCredits()">ADD DEMO CREDITS</button>
+ </div>
+ <div class="card">
+  <h3>All Orders</h3>
+  <div id="allOrders"></div>
+ </div>
+ <p class="small">Demo admin only. No real authentication.</p>
+</section>
+</main>
+
+<nav class="nav">
+ <button class="active" onclick="showPage('home',this)">⌂<br>Home</button>
+ <button onclick="showPage('wallet',this)">◈<br>Wallet</button>
+ <button onclick="showPage('orders',this)">▤<br>Orders</button>
+ <button onclick="showPage('admin',this)">⚙<br>Admin</button>
+</nav>
+
+<script>
+let orders = JSON.parse(localStorage.getItem("pv_orders") || "[]");
+let balances = JSON.parse(localStorage.getItem("pv_balances") || "{}");
+
+let currentUid = sessionStorage.getItem("pv_uid") || "";
+
+function save(){
+ localStorage.setItem("pv_orders",JSON.stringify(orders));
+ localStorage.setItem("pv_balances",JSON.stringify(balances));
+}
+
+function showPage(page,button){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(page).classList.remove("hidden");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ render();
+}
+
+function createOrder(){
+ let uid=document.getElementById("uid").value.trim();
+ if(!/^[0-9]{5,20}$/.test(uid)){
+  alert("Enter a valid numeric UID.");
+  return;
+ }
+ currentUid=uid;
+ sessionStorage.setItem("pv_uid",uid);
+
+ orders.unshift({
+  id:"PV"+Date.now(),
+  uid:uid,
+  server:"Bangladesh",
+  status:"Pending",
+  date:new Date().toLocaleString()
+ });
+ save();
+ alert("Demo order created successfully!");
+ document.querySelectorAll(".nav button")[2].click();
+}
+
+function addCredits(){
+ let uid=document.getElementById("creditUid").value.trim();
+ let amount=Number(document.getElementById("creditAmount").value);
+ if(!uid || !Number.isInteger(amount) || amount<1){
+  alert("Enter a valid UID and credit amount.");
+  return;
+ }
+ balances[uid]=(balances[uid]||0)+amount;
+ save();
+ alert("Demo credits added.");
+ render();
+}
+
+function updateOrder(id,status){
+ let order=orders.find(o=>o.id===id);
+ if(!order)return;
+ order.status=status;
+ save();
+ render();
+}
+
+function render(){
+ document.getElementById("balance").textContent=
+  balances[currentUid]||0;
+
+ document.getElementById("myOrders").innerHTML=
+  orders.filter(o=>o.uid===currentUid).map(o=>`
+   <div class="order">
+    <b>Order: ${o.id}</b>
+    <p class="small">UID: ${o.uid}</p>
+    <p class="small">${o.date}</p>
+    <div class="status">${o.status}</div>
+   </div>
+  `).join("") || '<p class="small">No orders yet.</p>';
+
+ document.getElementById("allOrders").innerHTML=
+  orders.map(o=>`
+   <div class="order">
+    <b>${o.id}</b>
+    <p class="small">UID: ${o.uid}</p>
+    <p class="small">Server: ${o.server}</p>
+    <p class="status">${o.status}</p>
+    ${o.status==="Pending"?`
+     <div class="actions">
+      <button onclick="updateOrder('${o.id}','Completed')">Approve</button>
+      <button class="reject" onclick="updateOrder('${o.id}','Rejected')">Reject</button>
+     </div>`:""}
+   </div>
+  `).join("") || '<p class="small">No orders yet.</p>';
+}
+render();
+</script>
+</body>
+</html>
